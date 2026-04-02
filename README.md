@@ -1,5 +1,7 @@
 # Skill Tree Dependency Validator
 
+<img width="1920" height="1080" alt="SkillTreeValidator" src="https://github.com/user-attachments/assets/98c57674-4c99-4e96-b33a-c49ecd8d349c" />
+
 A tool for game designers to define skill trees in JSON and automatically check them for structural problems: orphaned nodes, circular dependencies, asymmetric exclusions, tier ordering violations, power budget overruns, and stat cap breaches. Saves the hours you would spend auditing these by hand.
 
 Open `dashboard.html` in a browser. No install, no server, no build step.
