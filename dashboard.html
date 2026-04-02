@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Skill Tree Validator</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--bg2:#161b25;--bg3:#1e2533;--bg4:#252d3d;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --text:#e8eaf0;--text2:#8b919e;--text3:#555e6e;
+  --accent:#378ADD;--abg:rgba(55,138,221,0.12);
+  --danger:#e53935;--dangerbg:rgba(229,57,53,0.13);
+  --warn:#f4a800;--warnbg:rgba(244,168,0,0.13);
+  --ok:#43a047;--okbg:rgba(67,160,71,0.13);
+  --info:#29b6f6;--infobg:rgba(41,182,246,0.12);
+  --r:8px;--rl:12px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-size:13px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+
+.topbar{height:46px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:12px;flex-shrink:0}
+.logo{font-size:14px;font-weight:600;letter-spacing:-0.01em}
+.sep{width:1px;height:18px;background:var(--border2)}
+.topbar-right{margin-left:auto;display:flex;gap:7px;align-items:center}
+.status-pill{font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px}
+.status-pass{background:var(--okbg);color:#a5d6a7;border:1px solid rgba(67,160,71,0.3)}
+.status-fail{background:var(--dangerbg);color:#ef9a9a;border:1px solid rgba(229,57,53,0.3)}
+.status-none{background:var(--bg3);color:var(--text3);border:1px solid var(--border)}
+
+.layout{display:grid;grid-template-columns:300px 1fr 320px;flex:1;overflow:hidden}
+.panel{background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.rpanel{background:var(--bg2);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.main{display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+
+.ps{padding:11px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+.ps-title{font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:8px}
+.scroll{overflow-y:auto;flex:1}
+.scroll::-webkit-scrollbar{width:4px}
+.scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.field:last-child{margin-bottom:0}
+.field label{font-size:11px;color:var(--text2)}
+input[type=number],input[type=text],select,textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);color:var(--text);font-size:12px;padding:5px 8px;outline:none;transition:border-color 0.12s;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+textarea{resize:vertical;font-family:"SF Mono","Fira Code",monospace;font-size:11px;min-height:120px;line-height:1.6}
+select option{background:var(--bg3)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+
+.btn{font-size:11px;font-weight:500;padding:6px 10px;border-radius:var(--r);border:1px solid var(--border2);background:transparent;color:var(--text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;transition:background 0.1s;white-space:nowrap}
+.btn:hover{background:var(--bg3)}
+.btn:active{transform:scale(0.97)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-primary:hover{background:#2a74c7}
+.btn-sm{padding:4px 8px;font-size:10px}
+.btn-danger{border-color:rgba(229,57,53,0.4);color:#ef9a9a}
+.btn-danger:hover{background:var(--dangerbg)}
+.btn-row{display:flex;gap:5px;flex-wrap:wrap}
+
+.badge{font-size:9px;font-weight:600;padding:2px 6px;border-radius:10px;text-transform:uppercase;letter-spacing:0.05em;display:inline-block}
+.badge-error{background:var(--dangerbg);color:#ef9a9a;border:1px solid rgba(229,57,53,0.3)}
+.badge-warn{background:var(--warnbg);color:#ffe082;border:1px solid rgba(244,168,0,0.3)}
+.badge-ok{background:var(--okbg);color:#a5d6a7;border:1px solid rgba(67,160,71,0.3)}
+.badge-info{background:var(--infobg);color:#81d4fa;border:1px solid rgba(41,182,246,0.3)}
+
+.tabs{display:flex;background:var(--bg2);border-bottom:1px solid var(--border);padding:0 14px;flex-shrink:0}
+.tab{font-size:11px;font-weight:500;color:var(--text3);padding:10px 12px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color 0.1s}
+.tab:hover{color:var(--text2)}
+.tab.active{color:var(--text);border-bottom-color:var(--accent)}
+
+.tab-content{display:none;flex:1;overflow:hidden;flex-direction:column}
+.tab-content.active{display:flex}
+
+.graph-area{flex:1;overflow:hidden;position:relative}
+canvas#graphCanvas{display:block;width:100%;height:100%}
+.graph-controls{position:absolute;bottom:12px;right:12px;display:flex;gap:5px}
+.graph-hint{position:absolute;top:12px;left:12px;font-size:10px;color:var(--text3)}
+
+.issues-area{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.issues-area::-webkit-scrollbar{width:4px}
+.issues-area::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+.issue-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:8px 12px;display:flex;gap:10px;cursor:pointer;transition:border-color 0.1s}
+.issue-card:hover{border-color:var(--border2)}
+.issue-card.type-error{border-left:3px solid var(--danger)}
+.issue-card.type-warning{border-left:3px solid var(--warn)}
+.issue-card.type-info{border-left:3px solid var(--info)}
+.issue-icon{font-size:12px;flex-shrink:0;margin-top:1px}
+.issue-body{flex:1}
+.issue-code{font-size:10px;font-weight:600;color:var(--text3);font-family:monospace;margin-bottom:2px}
+.issue-msg{font-size:11px;color:var(--text)}
+.issue-node{font-size:10px;color:var(--text3);margin-top:2px}
+
+.power-area{flex:1;overflow:auto;padding:12px 14px}
+.power-area::-webkit-scrollbar{width:4px}
+.power-area::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.power-table{width:100%;border-collapse:collapse;font-size:11px}
+.power-table th{padding:6px 8px;background:var(--bg3);color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:0.05em;font-weight:600;text-align:left;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:2}
+.power-table th:last-child,.power-table td:last-child{text-align:right}
+.power-table td{padding:6px 8px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle}
+.power-table td:first-child{color:var(--text);font-weight:500}
+.power-table tr:hover td{background:var(--bg3)}
+.power-table tr:last-child td{border-bottom:none}
+.pv-bar{height:4px;border-radius:2px;background:var(--border);width:60px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:5px}
+.pv-fill{height:100%;border-radius:2px}
+
+.metrics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px 12px;flex-shrink:0;border-bottom:1px solid var(--border)}
+.metric{background:var(--bg3);border-radius:var(--r);padding:8px 10px}
+.metric-label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:3px}
+.metric-val{font-size:18px;font-weight:600;color:var(--text)}
+
+.tree-editor-area{flex:1;overflow:auto;padding:12px 14px}
+.tree-editor-area::-webkit-scrollbar{width:4px}
+.tree-editor-area::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+.saved-area{padding:12px 14px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;flex:1}
+.saved-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:9px 12px;cursor:pointer;display:flex;align-items:center;gap:10px}
+.saved-card:hover{border-color:var(--border2)}
+.saved-info{flex:1}
+.saved-name{font-size:12px;font-weight:500;color:var(--text)}
+.saved-meta{font-size:10px;color:var(--text3);margin-top:2px}
+
+.inspector-wrap{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.info-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px}
+.info-card-title{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:7px;font-weight:600}
+.info-row{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border);font-size:11px}
+.info-row:last-child{border-bottom:none}
+.info-row-label{color:var(--text3)}
+.info-row-val{color:var(--text);font-weight:500;font-family:monospace;text-align:right;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.stat-tag{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:var(--r);font-size:10px;font-weight:500;background:var(--bg2);border:1px solid var(--border2);margin:2px;color:var(--text2)}
+
+.empty-state{text-align:center;color:var(--text3);font-size:12px;padding:30px 16px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(8px);background:var(--bg2);border:1px solid var(--border2);color:var(--text);font-size:12px;padding:8px 16px;border-radius:20px;opacity:0;transition:opacity 0.18s,transform 0.18s;pointer-events:none;z-index:999}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.node-list-item{display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:var(--r);cursor:pointer;transition:background 0.08s;margin-bottom:2px}
+.node-list-item:hover{background:var(--bg3)}
+.node-list-item.selected{background:var(--bg4);border-left:2px solid var(--accent)}
+.nli-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.nli-name{font-size:12px;color:var(--text);flex:1}
+.nli-tier{font-size:10px;color:var(--text3)}
+.nli-issues{display:flex;gap:3px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="logo">Skill Tree Validator</span>
+  <div class="sep"></div>
+  <span id="tbTreeName" style="font-size:12px;color:var(--text2)">No tree loaded</span>
+  <div class="topbar-right">
+    <span class="status-pill status-none" id="statusPill">Not validated</span>
+    <button class="btn btn-sm" onclick="exportCSV()">CSV</button>
+    <button class="btn btn-sm" onclick="exportJSON()">JSON</button>
+    <button class="btn btn-sm btn-primary" onclick="validate()">Validate</button>
+    <button class="btn btn-sm" onclick="loadFile()">Load JSON</button>
+    <input type="file" id="fileInput" accept=".json" style="display:none" onchange="onFileLoad(event)"/>
+  </div>
+</div>
+
+<div class="layout">
+
+  <div class="panel">
+    <div class="ps">
+      <div class="ps-title">Tree</div>
+      <div class="btn-row">
+        <button class="btn btn-sm" onclick="loadExample()">Load example</button>
+        <button class="btn btn-sm" onclick="newTree()">New tree</button>
+      </div>
+    </div>
+
+    <div class="ps" style="flex-shrink:0">
+      <div class="ps-title">Nodes <span id="nodeCount" style="color:var(--text3);font-weight:400"></span></div>
+      <div class="field">
+        <input type="text" id="nodeSearch" placeholder="Search nodes..." oninput="renderNodeList()"/>
+      </div>
+    </div>
+
+    <div class="scroll" style="flex:1" id="nodeListWrap"></div>
+
+    <div class="ps" style="flex-shrink:0">
+      <div class="ps-title">Quick add node</div>
+      <div class="field">
+        <label>ID</label>
+        <input type="text" id="qaId" placeholder="my_skill"/>
+      </div>
+      <div class="field">
+        <label>Name</label>
+        <input type="text" id="qaName" placeholder="My Skill"/>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label>Branch</label>
+          <input type="text" id="qaBranch" placeholder="offense"/>
+        </div>
+        <div class="field">
+          <label>Tier</label>
+          <input type="number" id="qaTier" value="1" min="1"/>
+        </div>
+      </div>
+      <button class="btn" onclick="quickAddNode()" style="width:100%;margin-top:2px">Add node</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('graph',this)">Graph</div>
+      <div class="tab" onclick="switchTab('issues',this)">Issues <span id="issueTabBadge"></span></div>
+      <div class="tab" onclick="switchTab('power',this)">Power budget</div>
+      <div class="tab" onclick="switchTab('editor',this)">JSON editor</div>
+      <div class="tab" onclick="switchTab('saved',this)">Saved</div>
+    </div>
+
+    <div class="metrics-grid" id="metricsGrid">
+      <div class="metric"><div class="metric-label">Nodes</div><div class="metric-val" id="mNodes">-</div></div>
+      <div class="metric"><div class="metric-label">Errors</div><div class="metric-val" id="mErrors" style="color:var(--danger)">-</div></div>
+      <div class="metric"><div class="metric-label">Warnings</div><div class="metric-val" id="mWarnings" style="color:var(--warn)">-</div></div>
+      <div class="metric"><div class="metric-label">Total power</div><div class="metric-val" id="mPower">-</div></div>
+    </div>
+
+    <div class="tab-content active" id="tab-graph">
+      <div class="graph-area">
+        <canvas id="graphCanvas"></canvas>
+        <div class="graph-hint">Click a node to inspect. Drag to pan. Scroll to zoom.</div>
+        <div class="graph-controls">
+          <button class="btn btn-sm" onclick="resetView()">Reset view</button>
+          <button class="btn btn-sm" onclick="autoLayout()">Auto layout</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-issues">
+      <div style="display:flex;gap:6px;padding:10px 14px;flex-shrink:0;border-bottom:1px solid var(--border);flex-wrap:wrap">
+        <button class="btn btn-sm" id="filterAll" onclick="setFilter('all')">All</button>
+        <button class="btn btn-sm" id="filterError" onclick="setFilter('error')">Errors only</button>
+        <button class="btn btn-sm" id="filterWarn" onclick="setFilter('warning')">Warnings only</button>
+        <button class="btn btn-sm" id="filterInfo" onclick="setFilter('info')">Info only</button>
+      </div>
+      <div class="issues-area" id="issuesArea">
+        <div class="empty-state">Load a tree and click Validate to see issues.</div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-power">
+      <div class="power-area">
+        <table class="power-table" id="powerTable">
+          <thead><tr><th>Node</th><th>Branch</th><th>Tier</th><th>Max rank</th><th>Power/rank</th><th>Total power</th></tr></thead>
+          <tbody id="powerBody"><tr><td colspan="6" class="empty-state">Validate a tree to see power data.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-editor">
+      <div class="tree-editor-area">
+        <div class="field">
+          <label style="font-size:11px;color:var(--text2)">Edit raw JSON (then click Validate)</label>
+          <textarea id="jsonEditor" rows="30" onchange="onEditorChange()" oninput="onEditorChange()"></textarea>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn btn-primary" onclick="applyEditorJson()">Apply JSON</button>
+          <button class="btn btn-sm" onclick="formatEditorJson()">Format</button>
+          <button class="btn btn-sm" onclick="copyEditorJson()">Copy</button>
+        </div>
+        <div id="editorError" style="font-size:11px;color:var(--danger);margin-top:6px"></div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tab-saved">
+      <div class="saved-area" id="savedArea">
+        <div class="empty-state">No saved trees yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rpanel">
+    <div class="ps" style="flex-shrink:0">
+      <div class="ps-title">Node inspector</div>
+      <div style="font-size:11px;color:var(--text3)" id="inspectorHint">Click a node on the graph or in the list.</div>
+    </div>
+    <div class="scroll" style="flex:1" id="inspectorWrap"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const EXAMPLE_TREE={"version":"1.0.0","meta":{"name":"Warrior Class Tree","description":"Full warrior skill tree with three branches: Offense, Defense, and Utility.","max_points":30,"point_cost_default":1,"tree_columns":6},"power_budget":{"enabled":true,"global_max":1000,"per_node_warn":80,"per_node_danger":120,"per_branch_max":{"offense":400,"defense":350,"utility":250},"stat_caps":{"damage_pct":200,"defense_pct":150,"speed_pct":80,"crit_chance":75,"crit_damage":300}},"branches":[{"id":"offense","name":"Offense","color":"#e53935"},{"id":"defense","name":"Defense","color":"#1e88e5"},{"id":"utility","name":"Utility","color":"#43a047"}],"nodes":[{"id":"basic_attack","name":"Basic Attack","branch":"offense","tier":1,"position":{"col":1,"row":1},"cost":1,"max_rank":3,"requires":[],"excludes":[],"type":"passive","stats":{"damage_pct":10},"per_rank_stats":{"damage_pct":8},"power_value":18,"description":"Increases basic attack damage.","tags":["attack","core"]},{"id":"heavy_strike","name":"Heavy Strike","branch":"offense","tier":2,"position":{"col":2,"row":1},"cost":1,"max_rank":3,"requires":["basic_attack"],"excludes":[],"type":"active","cooldown":8,"stats":{"damage_pct":25},"per_rank_stats":{"damage_pct":15},"power_value":55,"description":"A powerful strike that deals bonus damage.","tags":["attack","strike"]},{"id":"crit_mastery","name":"Crit Mastery","branch":"offense","tier":2,"position":{"col":2,"row":2},"cost":1,"max_rank":5,"requires":["basic_attack"],"excludes":[],"type":"passive","stats":{"crit_chance":5,"crit_damage":20},"per_rank_stats":{"crit_chance":4,"crit_damage":15},"power_value":45,"description":"Improves critical strike chance and damage.","tags":["crit","passive"]},{"id":"execute","name":"Execute","branch":"offense","tier":3,"position":{"col":3,"row":1},"cost":2,"max_rank":1,"requires":["heavy_strike"],"excludes":["measured_assault"],"type":"active","cooldown":20,"stats":{"damage_pct":60},"per_rank_stats":{},"power_value":95,"description":"Deals massive damage to low-health enemies.","tags":["execute","finisher"]},{"id":"measured_assault","name":"Measured Assault","branch":"offense","tier":3,"position":{"col":3,"row":2},"cost":2,"max_rank":2,"requires":["heavy_strike"],"excludes":["execute"],"type":"active","cooldown":12,"stats":{"damage_pct":30},"per_rank_stats":{"damage_pct":20},"power_value":70,"description":"A controlled combo attack.","tags":["attack","combo"]},{"id":"berserker_rage","name":"Berserker Rage","branch":"offense","tier":4,"position":{"col":4,"row":1},"cost":3,"max_rank":1,"requires":["execute","crit_mastery"],"excludes":[],"type":"active","cooldown":60,"stats":{"damage_pct":80,"crit_chance":20,"speed_pct":15},"per_rank_stats":{},"power_value":130,"description":"Enter a rage state, massively boosting offense.","tags":["rage","ultimate"]},{"id":"weapon_mastery","name":"Weapon Mastery","branch":"offense","tier":3,"position":{"col":3,"row":3},"cost":1,"max_rank":4,"requires":["basic_attack"],"excludes":[],"type":"passive","stats":{"damage_pct":8,"crit_damage":10},"per_rank_stats":{"damage_pct":6,"crit_damage":8},"power_value":38,"description":"Deep weapon training improves all attacks.","tags":["passive","mastery"]},{"id":"whirlwind","name":"Whirlwind","branch":"offense","tier":4,"position":{"col":4,"row":2},"cost":2,"max_rank":1,"requires":["measured_assault","weapon_mastery"],"excludes":[],"type":"active","cooldown":15,"stats":{"damage_pct":40},"per_rank_stats":{},"power_value":75,"description":"Spin attack hitting all nearby enemies.","tags":["aoe","attack"]},{"id":"iron_skin","name":"Iron Skin","branch":"defense","tier":1,"position":{"col":1,"row":3},"cost":1,"max_rank":3,"requires":[],"excludes":[],"type":"passive","stats":{"defense_pct":10},"per_rank_stats":{"defense_pct":8},"power_value":20,"description":"Hardens the skin to resist physical damage.","tags":["defense","core"]},{"id":"shield_block","name":"Shield Block","branch":"defense","tier":2,"position":{"col":2,"row":3},"cost":1,"max_rank":3,"requires":["iron_skin"],"excludes":[],"type":"passive","stats":{"defense_pct":15,"block_chance":10},"per_rank_stats":{"defense_pct":10,"block_chance":5},"power_value":40,"description":"Improves shield blocking capability.","tags":["block","defense"]},{"id":"fortify","name":"Fortify","branch":"defense","tier":3,"position":{"col":3,"row":3},"cost":1,"max_rank":2,"requires":["shield_block"],"excludes":["evasive_maneuver"],"type":"active","cooldown":30,"stats":{"defense_pct":40},"per_rank_stats":{"defense_pct":20},"power_value":65,"description":"Temporary massive defense boost.","tags":["active","defense"]},{"id":"evasive_maneuver","name":"Evasive Maneuver","branch":"defense","tier":3,"position":{"col":3,"row":4},"cost":1,"max_rank":2,"requires":["shield_block"],"excludes":["fortify"],"type":"active","cooldown":20,"stats":{"speed_pct":25,"defense_pct":10},"per_rank_stats":{"speed_pct":15,"defense_pct":5},"power_value":50,"description":"Dash backward to avoid damage.","tags":["active","mobility"]},{"id":"last_stand","name":"Last Stand","branch":"defense","tier":4,"position":{"col":4,"row":3},"cost":2,"max_rank":1,"requires":["fortify"],"excludes":[],"type":"passive","stats":{"defense_pct":50},"per_rank_stats":{},"power_value":90,"description":"Massive defense when below 25% HP.","tags":["passive","survival"]},{"id":"swift_feet","name":"Swift Feet","branch":"utility","tier":1,"position":{"col":1,"row":5},"cost":1,"max_rank":3,"requires":[],"excludes":[],"type":"passive","stats":{"speed_pct":8},"per_rank_stats":{"speed_pct":6},"power_value":15,"description":"Increases movement speed.","tags":["mobility","core"]},{"id":"battle_shout","name":"Battle Shout","branch":"utility","tier":2,"position":{"col":2,"row":5},"cost":1,"max_rank":2,"requires":["swift_feet"],"excludes":[],"type":"active","cooldown":45,"stats":{"damage_pct":15,"speed_pct":10},"per_rank_stats":{"damage_pct":10,"speed_pct":5},"power_value":42,"description":"A battle cry that boosts nearby allies.","tags":["buff","support"]},{"id":"second_wind","name":"Second Wind","branch":"utility","tier":3,"position":{"col":3,"row":5},"cost":1,"max_rank":1,"requires":["battle_shout"],"excludes":[],"type":"active","cooldown":90,"stats":{"hp_regen":30},"per_rank_stats":{},"power_value":55,"description":"Rapidly restore a portion of HP.","tags":["heal","survival"]},{"id":"tactician","name":"Tactician","branch":"utility","tier":4,"position":{"col":4,"row":5},"cost":2,"max_rank":1,"requires":["second_wind","battle_shout"],"excludes":[],"type":"passive","stats":{"cooldown_reduction":15,"damage_pct":10},"per_rank_stats":{},"power_value":62,"description":"Tactical awareness reduces cooldowns.","tags":["passive","support"]},{"id":"grand_mastery","name":"Grand Mastery","branch":"offense","tier":5,"position":{"col":5,"row":2},"cost":3,"max_rank":1,"requires":["berserker_rage","whirlwind"],"excludes":[],"type":"passive","stats":{"damage_pct":25,"crit_chance":10,"crit_damage":50},"per_rank_stats":{},"power_value":115,"description":"The pinnacle of offensive mastery.","tags":["ultimate","capstone"]},{"id":"unbreakable","name":"Unbreakable","branch":"defense","tier":5,"position":{"col":5,"row":3},"cost":3,"max_rank":1,"requires":["last_stand"],"excludes":[],"type":"passive","stats":{"defense_pct":30,"hp_regen":10},"per_rank_stats":{},"power_value":88,"description":"The ultimate defensive capstone.","tags":["ultimate","capstone"]}],"validation_rules":{"allow_cross_branch_deps":true,"require_tier_order":true,"max_excludes_per_node":3,"warn_on_isolated_branch":true,"warn_on_single_path":true,"warn_power_over":0.9,"danger_power_over":1.0}};
+
+let tree = null;
+let validationResults = null;
+let selectedNodeId = null;
+let issueFilter = "all";
+let savedTrees = [];
+let editorDirty = false;
+
+const canvas = document.getElementById("graphCanvas");
+const ctx = canvas.getContext("2d");
+let cam = { x: 0, y: 0, scale: 1 };
+let drag = null;
+let nodePositions = {};
+
+function branchColor(branchId) {
+  if (!tree) return "#888";
+  const b = (tree.branches || []).find(b => b.id === branchId);
+  return b ? b.color : "#888";
+}
+
+function validate() {
+  if (!tree) { showToast("Load a tree first"); return; }
+  validationResults = runValidator(tree);
+  refreshAll();
+  showToast(`Validated: ${validationResults.errors.length} errors, ${validationResults.warnings.length} warnings`);
+}
+
+function runValidator(t) {
+  const results = { passed: true, errors: [], warnings: [], infos: [], stats: {} };
+
+  const nodeMap = {};
+  const adj = {}, radj = {};
+  for (const n of t.nodes) {
+    nodeMap[n.id] = n;
+    adj[n.id] = [];
+    radj[n.id] = [];
+  }
+  for (const n of t.nodes) {
+    for (const req of (n.requires || [])) {
+      if (adj[req]) { adj[req].push(n.id); radj[n.id].push(req); }
+    }
+  }
+
+  const err  = (code, msg, node, extra) => results.errors.push({type:"error",code,message:msg,node:node||null,...(extra||{})});
+  const warn = (code, msg, node, extra) => results.warnings.push({type:"warning",code,message:msg,node:node||null,...(extra||{})});
+  const info = (code, msg, node, extra) => results.infos.push({type:"info",code,message:msg,node:node||null,...(extra||{})});
+
+  const seen = {};
+  for (const n of t.nodes) {
+    if (seen[n.id]) err("DUPLICATE_ID", `Node id "${n.id}" is defined more than once.`, n.id);
+    seen[n.id] = true;
+    if ((n.requires||[]).includes(n.id)) err("SELF_DEPENDENCY", `"${n.name}" requires itself.`, n.id);
+    if ((n.excludes||[]).includes(n.id)) err("SELF_EXCLUDE", `"${n.name}" excludes itself.`, n.id);
+  }
+
+  const ids = new Set(t.nodes.map(n => n.id));
+  for (const n of t.nodes) {
+    for (const req of (n.requires||[])) if (!ids.has(req)) err("MISSING_DEPENDENCY", `"${n.name}" requires "${req}" which does not exist.`, n.id, {missing_ref:req});
+    for (const ex of (n.excludes||[])) if (!ids.has(ex)) err("MISSING_EXCLUDE_REF", `"${n.name}" excludes "${ex}" which does not exist.`, n.id, {missing_ref:ex});
+  }
+
+  const visited2 = new Set(), onStack = new Set();
+  const dfs = (id, path) => {
+    if (onStack.has(id)) {
+      const ci = path.indexOf(id);
+      const cycle = path.slice(ci).concat(id);
+      const key = [...cycle].sort().join(",");
+      if (!dfs._seen) dfs._seen = new Set();
+      if (!dfs._seen.has(key)) {
+        dfs._seen.add(key);
+        err("CIRCULAR_DEPENDENCY", `Circular dependency: ${cycle.map(x => nodeMap[x]?.name||x).join(" -> ")}`, cycle[0], {cycle});
+      }
+      return;
+    }
+    if (visited2.has(id)) return;
+    onStack.add(id); visited2.add(id); path.push(id);
+    for (const req of (nodeMap[id]?.requires||[])) dfs(req, path);
+    path.pop(); onStack.delete(id);
+  };
+  for (const id of Object.keys(nodeMap)) if (!visited2.has(id)) dfs(id, []);
+
+  const roots = t.nodes.filter(n => (n.requires||[]).length === 0);
+  const reachable = new Set();
+  const bfs = (startId) => {
+    const q = [startId];
+    while (q.length > 0) { const cur = q.shift(); if (reachable.has(cur)) continue; reachable.add(cur); for (const nx of (adj[cur]||[])) q.push(nx); }
+  };
+  for (const r of roots) bfs(r.id);
+  for (const n of t.nodes) if ((n.requires||[]).length > 0 && !reachable.has(n.id)) warn("ORPHANED_NODE", `"${n.name}" cannot be reached from any root node.`, n.id);
+
+  for (const n of t.nodes) {
+    for (const ex of (n.excludes||[])) {
+      const en = nodeMap[ex];
+      if (!en) continue;
+      if (!(en.excludes||[]).includes(n.id)) warn("ASYMMETRIC_EXCLUDE", `"${n.name}" excludes "${en.name}" but not vice versa.`, n.id, {other:ex});
+      for (const sr of (n.requires||[])) if ((en.requires||[]).includes(sr)) warn("EXCLUDE_SAME_PARENT", `"${n.name}" and "${en.name}" are mutually exclusive but share prerequisite "${sr}".`, n.id, {other:ex,shared_req:sr});
+    }
+  }
+
+  const vr = t.validation_rules || {};
+  if (vr.require_tier_order) {
+    for (const n of t.nodes) {
+      for (const req of (n.requires||[])) {
+        const r = nodeMap[req];
+        if (r && r.tier >= n.tier) warn("TIER_ORDER_VIOLATION", `"${n.name}" (tier ${n.tier}) requires "${r.name}" (tier ${r.tier}).`, n.id);
+      }
+    }
+  }
+
+  const branchIds = new Set((t.branches||[]).map(b => b.id));
+  for (const n of t.nodes) {
+    if (!n.branch) warn("MISSING_BRANCH", `"${n.name}" has no branch assigned.`, n.id);
+    else if (!branchIds.has(n.branch)) warn("UNKNOWN_BRANCH", `"${n.name}" references unknown branch "${n.branch}".`, n.id);
+    const cost = n.cost ?? 1;
+    if (cost < 1) err("INVALID_COST", `"${n.name}" has cost ${cost}. Min is 1.`, n.id);
+    if (n.max_rank !== undefined && n.max_rank < 1) err("INVALID_MAX_RANK", `"${n.name}" max_rank ${n.max_rank} must be at least 1.`, n.id);
+  }
+
+  if (vr.warn_on_single_path) {
+    for (const n of t.nodes) {
+      const deps = adj[n.id] || [];
+      if (deps.length === 1) {
+        const childDeps = radj[deps[0]] || [];
+        if (childDeps.length === 1) info("SINGLE_PATH_CHAIN", `"${n.name}" -> "${nodeMap[deps[0]]?.name}" is a single mandatory chain with no branching.`, n.id);
+      }
+    }
+  }
+
+  if (vr.warn_on_isolated_branch) {
+    for (const bid of branchIds) {
+      const bNodes = t.nodes.filter(n => n.branch === bid);
+      const linked = bNodes.some(n =>
+        (n.requires||[]).some(r => nodeMap[r]?.branch !== bid) ||
+        (adj[n.id]||[]).some(d => nodeMap[d]?.branch !== bid)
+      );
+      if (!linked && bNodes.length > 0 && branchIds.size > 1) info("ISOLATED_BRANCH", `Branch "${bid}" has no cross-branch dependency links.`, null, {branch:bid});
+    }
+  }
+
+  const budget = t.power_budget;
+  if (budget?.enabled) {
+    let globalTotal = 0;
+    const branchTotals = {};
+    const statAccum = {};
+
+    for (const n of t.nodes) {
+      const pv = n.power_value || 0;
+      const mr = n.max_rank || 1;
+      const total = pv * mr;
+      globalTotal += total;
+      const b = n.branch || "unknown";
+      branchTotals[b] = (branchTotals[b] || 0) + total;
+
+      if (budget.per_node_danger && pv >= budget.per_node_danger) err("POWER_NODE_DANGER", `"${n.name}" power value ${pv} exceeds danger threshold ${budget.per_node_danger}.`, n.id, {power_value:pv});
+      else if (budget.per_node_warn && pv >= budget.per_node_warn) warn("POWER_NODE_WARN", `"${n.name}" power value ${pv} is above warn threshold ${budget.per_node_warn}.`, n.id, {power_value:pv});
+
+      for (const [stat, base] of Object.entries(n.stats || {})) {
+        const perRank = (n.per_rank_stats || {})[stat] || 0;
+        statAccum[stat] = (statAccum[stat] || 0) + base + perRank * (mr - 1);
+      }
+    }
+
+    if (budget.global_max) {
+      if (globalTotal > budget.global_max) err("POWER_GLOBAL_EXCEEDED", `Total power ${globalTotal} exceeds global max ${budget.global_max}.`, null, {total:globalTotal,max:budget.global_max});
+      else if (globalTotal > budget.global_max * (vr.warn_power_over || 0.9)) warn("POWER_GLOBAL_NEAR_CAP", `Total power ${globalTotal} is ${(globalTotal/budget.global_max*100).toFixed(1)}% of global max.`, null, {total:globalTotal,max:budget.global_max});
+    }
+
+    for (const [bid, total] of Object.entries(branchTotals)) {
+      const cap = (budget.per_branch_max || {})[bid];
+      if (!cap) continue;
+      if (total > cap) err("POWER_BRANCH_EXCEEDED", `Branch "${bid}" power ${total} exceeds cap ${cap}.`, null, {branch:bid,total,cap});
+      else if (total > cap * 0.9) warn("POWER_BRANCH_NEAR_CAP", `Branch "${bid}" power ${total} is ${(total/cap*100).toFixed(1)}% of cap ${cap}.`, null, {branch:bid,total,cap});
+    }
+
+    for (const [stat, cap] of Object.entries(budget.stat_caps || {})) {
+      const total = statAccum[stat] || 0;
+      if (total > cap) err("STAT_CAP_EXCEEDED", `Stat "${stat}" can reach ${total.toFixed(1)}, exceeding cap ${cap}.`, null, {stat,total,cap});
+      else if (total > cap * 0.85) warn("STAT_CAP_NEAR", `Stat "${stat}" can reach ${total.toFixed(1)}, which is ${(total/cap*100).toFixed(1)}% of cap ${cap}.`, null, {stat,total,cap});
+    }
+  }
+
+  const nodeCount = t.nodes.length;
+  const rootCount = t.nodes.filter(n => (n.requires||[]).length === 0).length;
+  const leafCount = t.nodes.filter(n => (adj[n.id]||[]).length === 0).length;
+  const totalPower = t.nodes.reduce((s, n) => s + (n.power_value||0)*(n.max_rank||1), 0);
+  const maxTier = Math.max(0, ...t.nodes.map(n => n.tier || 0));
+  const exPairs = new Set();
+  for (const n of t.nodes) for (const ex of (n.excludes||[])) exPairs.add([n.id,ex].sort().join("__"));
+
+  results.stats = {
+    node_count: nodeCount, root_nodes: rootCount, leaf_nodes: leafCount,
+    max_tier: maxTier, total_power_value: totalPower, exclusion_pair_count: exPairs.size,
+    error_count: results.errors.length, warning_count: results.warnings.length, info_count: results.infos.length
+  };
+
+  results.passed = results.errors.length === 0;
+  return results;
+}
+
+function refreshAll() {
+  updateMetrics();
+  renderNodeList();
+  renderIssues();
+  renderPowerTable();
+  drawGraph();
+  updateTopbar();
+  updateEditorFromTree();
+}
+
+function updateMetrics() {
+  const n = tree ? tree.nodes.length : "-";
+  const e = validationResults ? validationResults.errors.length : "-";
+  const w = validationResults ? validationResults.warnings.length : "-";
+  const p = tree ? tree.nodes.reduce((s, n) => s + (n.power_value||0)*(n.max_rank||1), 0) : "-";
+  document.getElementById("mNodes").textContent = n;
+  document.getElementById("mErrors").textContent = e;
+  document.getElementById("mWarnings").textContent = w;
+  document.getElementById("mPower").textContent = p;
+
+  const pill = document.getElementById("statusPill");
+  if (!validationResults) { pill.className = "status-pill status-none"; pill.textContent = "Not validated"; }
+  else if (validationResults.passed) { pill.className = "status-pill status-pass"; pill.textContent = "Passed"; }
+  else { pill.className = "status-pill status-fail"; pill.textContent = `${validationResults.errors.length} errors`; }
+
+  const badge = document.getElementById("issueTabBadge");
+  if (validationResults && (validationResults.errors.length + validationResults.warnings.length) > 0) {
+    const total = validationResults.errors.length + validationResults.warnings.length;
+    const cls = validationResults.errors.length > 0 ? "badge-error" : "badge-warn";
+    badge.innerHTML = `<span class="badge ${cls}">${total}</span>`;
+  } else badge.innerHTML = "";
+}
+
+function updateTopbar() {
+  document.getElementById("tbTreeName").textContent = tree?.meta?.name || "Unnamed tree";
+}
+
+function renderNodeList() {
+  if (!tree) { document.getElementById("nodeListWrap").innerHTML = '<div class="empty-state">No tree loaded.</div>'; return; }
+  const filter = document.getElementById("nodeSearch").value.toLowerCase();
+  const el = document.getElementById("nodeListWrap");
+  document.getElementById("nodeCount").textContent = `(${tree.nodes.length})`;
+
+  const issueMap = {};
+  if (validationResults) {
+    for (const iss of [...validationResults.errors, ...validationResults.warnings]) {
+      if (!iss.node) continue;
+      if (!issueMap[iss.node]) issueMap[iss.node] = {e:0,w:0};
+      if (iss.type==="error") issueMap[iss.node].e++;
+      else issueMap[iss.node].w++;
+    }
+  }
+
+  const filtered = tree.nodes.filter(n =>
+    n.name.toLowerCase().includes(filter) ||
+    (n.id||"").includes(filter) ||
+    (n.branch||"").includes(filter)
+  );
+
+  el.innerHTML = '<div style="padding:6px 8px">' + filtered.map(n => {
+    const color = branchColor(n.branch);
+    const iss = issueMap[n.id] || {e:0,w:0};
+    const issBadges = [
+      iss.e > 0 ? `<span class="badge badge-error">${iss.e}</span>` : "",
+      iss.w > 0 ? `<span class="badge badge-warn">${iss.w}</span>` : ""
+    ].join("");
+    return `<div class="node-list-item ${selectedNodeId===n.id?"selected":""}" onclick="selectNode('${n.id}')">
+      <div class="nli-dot" style="background:${color}"></div>
+      <span class="nli-name">${n.name}</span>
+      <span class="nli-tier">T${n.tier||0}</span>
+      <span class="nli-issues">${issBadges}</span>
+    </div>`;
+  }).join("") + "</div>";
+}
+
+function renderIssues() {
+  const el = document.getElementById("issuesArea");
+  if (!validationResults) { el.innerHTML = '<div class="empty-state">Load a tree and click Validate to see issues.</div>'; return; }
+
+  const all = [
+    ...validationResults.errors,
+    ...validationResults.warnings,
+    ...validationResults.infos
+  ].filter(i => issueFilter === "all" || i.type === issueFilter);
+
+  if (all.length === 0) { el.innerHTML = `<div class="empty-state">No ${issueFilter === "all" ? "" : issueFilter + " "}issues found.</div>`; return; }
+
+  el.innerHTML = all.map(iss => {
+    const icon = iss.type === "error" ? "!" : iss.type === "warning" ? "!" : "i";
+    const nodeStr = iss.node ? `<div class="issue-node">Node: ${iss.node}</div>` : "";
+    return `<div class="issue-card type-${iss.type}" onclick="selectNode('${iss.node||""}')">
+      <div class="issue-icon" style="color:${iss.type==="error"?"var(--danger)":iss.type==="warning"?"var(--warn)":"var(--info)"}">${icon}</div>
+      <div class="issue-body">
+        <div class="issue-code">${iss.code}</div>
+        <div class="issue-msg">${iss.message}</div>
+        ${nodeStr}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function setFilter(f) {
+  issueFilter = f;
+  ["all","error","warn","info"].forEach(id => {
+    const b = document.getElementById("filter" + id.charAt(0).toUpperCase() + id.slice(1));
+    if (b) b.className = "btn btn-sm" + (("filter" + id.charAt(0).toUpperCase() + id.slice(1)) === "filter" + f.charAt(0).toUpperCase() + f.slice(1) ? " btn-primary" : "");
+  });
+  const map = {all:"All",error:"Error","warning":"Warn",info:"Info"};
+  document.getElementById("filterAll").className = "btn btn-sm" + (f==="all"?" btn-primary":"");
+  document.getElementById("filterError").className = "btn btn-sm" + (f==="error"?" btn-primary":"");
+  document.getElementById("filterWarn").className = "btn btn-sm" + (f==="warning"?" btn-primary":"");
+  document.getElementById("filterInfo").className = "btn btn-sm" + (f==="info"?" btn-primary":"");
+  renderIssues();
+}
+
+function renderPowerTable() {
+  const tbody = document.getElementById("powerBody");
+  if (!tree) { tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Validate a tree first.</td></tr>'; return; }
+  const rows = tree.nodes.map(n => ({
+    n, total: (n.power_value||0) * (n.max_rank||1)
+  })).sort((a, b) => b.total - a.total);
+  const maxPow = Math.max(1, ...rows.map(r => r.total));
+
+  tbody.innerHTML = rows.map(({ n, total }) => {
+    const color = branchColor(n.branch);
+    const pct = (total / maxPow * 100).toFixed(0);
+    const issCount = validationResults
+      ? validationResults.errors.filter(e => e.node === n.id).length
+      : 0;
+    const badgeHtml = issCount > 0 ? `<span class="badge badge-error" style="margin-left:4px">${issCount}</span>` : "";
+    return `<tr onclick="selectNode('${n.id}')" style="cursor:pointer">
+      <td><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};margin-right:6px;vertical-align:middle"></span>${n.name}${badgeHtml}</td>
+      <td>${n.branch||"-"}</td>
+      <td>${n.tier||0}</td>
+      <td>${n.max_rank||1}</td>
+      <td>${n.power_value||0}</td>
+      <td><div class="pv-bar"><div class="pv-fill" style="width:${pct}%;background:${color}"></div></div>${total}</td>
+    </tr>`;
+  }).join("");
+}
+
+function selectNode(id) {
+  if (!id || !tree) return;
+  selectedNodeId = id;
+  const node = tree.nodes.find(n => n.id === id);
+  if (!node) return;
+  renderNodeList();
+  showInspector(node);
+  drawGraph();
+}
+
+function showInspector(node) {
+  document.getElementById("inspectorHint").style.display = "none";
+  const color = branchColor(node.branch);
+  const nodeIssues = validationResults
+    ? [...validationResults.errors, ...validationResults.warnings].filter(i => i.node === node.id)
+    : [];
+
+  const statsHtml = Object.entries(node.stats || {}).map(([k, v]) =>
+    `<span class="stat-tag">${k}: +${v}</span>`
+  ).join("");
+
+  const issHtml = nodeIssues.length > 0
+    ? nodeIssues.map(i => `<div style="font-size:11px;color:${i.type==="error"?"var(--danger)":"var(--warn)"};padding:3px 0;border-bottom:1px solid var(--border)">${i.message}</div>`).join("")
+    : '<div style="font-size:11px;color:var(--ok)">No issues</div>';
+
+  const reqNames = (node.requires || []).map(r => {
+    const rn = tree.nodes.find(n => n.id === r);
+    return rn ? rn.name : r;
+  }).join(", ") || "None";
+
+  const exNames = (node.excludes || []).map(r => {
+    const rn = tree.nodes.find(n => n.id === r);
+    return rn ? rn.name : r;
+  }).join(", ") || "None";
+
+  document.getElementById("inspectorWrap").innerHTML = `
+  <div class="inspector-wrap">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+      <div style="width:12px;height:12px;border-radius:50%;background:${color}"></div>
+      <span style="font-size:14px;font-weight:600;color:var(--text)">${node.name}</span>
+      <span style="font-size:10px;color:var(--text3);font-family:monospace">${node.id}</span>
+    </div>
+    ${node.description ? `<div style="font-size:11px;color:var(--text2);margin-bottom:4px">${node.description}</div>` : ""}
+
+    <div class="info-card">
+      <div class="info-card-title">Properties</div>
+      <div class="info-row"><span class="info-row-label">Branch</span><span class="info-row-val" style="color:${color}">${node.branch||"none"}</span></div>
+      <div class="info-row"><span class="info-row-label">Tier</span><span class="info-row-val">${node.tier||0}</span></div>
+      <div class="info-row"><span class="info-row-label">Type</span><span class="info-row-val">${node.type||"passive"}</span></div>
+      <div class="info-row"><span class="info-row-label">Cost</span><span class="info-row-val">${node.cost||1} pt</span></div>
+      <div class="info-row"><span class="info-row-label">Max rank</span><span class="info-row-val">${node.max_rank||1}</span></div>
+      <div class="info-row"><span class="info-row-label">Power value</span><span class="info-row-val">${node.power_value||0} (${((node.power_value||0)*(node.max_rank||1))} total)</span></div>
+      ${node.cooldown ? `<div class="info-row"><span class="info-row-label">Cooldown</span><span class="info-row-val">${node.cooldown}s</span></div>` : ""}
+    </div>
+
+    ${statsHtml ? `<div class="info-card">
+      <div class="info-card-title">Stats</div>
+      <div style="display:flex;flex-wrap:wrap;gap:2px;margin-top:2px">${statsHtml}</div>
+    </div>` : ""}
+
+    <div class="info-card">
+      <div class="info-card-title">Dependencies</div>
+      <div class="info-row"><span class="info-row-label">Requires</span><span class="info-row-val">${reqNames}</span></div>
+      <div class="info-row"><span class="info-row-label">Excludes</span><span class="info-row-val">${exNames}</span></div>
+      <div class="info-row"><span class="info-row-label">Unlocks</span><span class="info-row-val">${
+        tree.nodes.filter(n => (n.requires||[]).includes(node.id)).map(n => n.name).join(", ") || "None"
+      }</span></div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-card-title">Validation</div>
+      ${issHtml}
+    </div>
+  </div>`;
+}
+
+function autoLayout() {
+  if (!tree) return;
+  const tiers = {};
+  for (const n of tree.nodes) {
+    const t = n.tier || 1;
+    if (!tiers[t]) tiers[t] = [];
+    tiers[t].push(n.id);
+  }
+
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  const maxTier = Math.max(1, ...Object.keys(tiers).map(Number));
+  const colW = W / (maxTier + 1);
+
+  for (const [tier, ids] of Object.entries(tiers)) {
+    const t = parseInt(tier);
+    const x = colW * t;
+    const rowH = H / (ids.length + 1);
+    ids.forEach((id, i) => {
+      nodePositions[id] = { x: x - 50, y: rowH * (i + 1) - 20 };
+    });
+  }
+  drawGraph();
+}
+
+function initPositions() {
+  if (!tree) return;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  nodePositions = {};
+  for (const n of tree.nodes) {
+    if (n.position) {
+      nodePositions[n.id] = {
+        x: (n.position.col || 1) * 160 - 80,
+        y: (n.position.row || 1) * 100 - 50
+      };
+    } else {
+      nodePositions[n.id] = { x: Math.random() * (W - 100), y: Math.random() * (H - 60) };
+    }
+  }
+}
+
+function worldToScreen(wx, wy) {
+  return { x: wx * cam.scale + cam.x, y: wy * cam.scale + cam.y };
+}
+function screenToWorld(sx, sy) {
+  return { x: (sx - cam.x) / cam.scale, y: (sy - cam.y) / cam.scale };
+}
+
+function drawGraph() {
+  if (!tree) { ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const issueMap = {};
+  if (validationResults) {
+    for (const iss of [...validationResults.errors, ...validationResults.warnings]) {
+      if (!iss.node) continue;
+      if (!issueMap[iss.node]) issueMap[iss.node] = "warn";
+      if (iss.type === "error") issueMap[iss.node] = "error";
+    }
+  }
+
+  const nodeMap = {};
+  for (const n of tree.nodes) nodeMap[n.id] = n;
+
+  for (const n of tree.nodes) {
+    const pos = nodePositions[n.id];
+    if (!pos) continue;
+    const sp = worldToScreen(pos.x + 50, pos.y + 20);
+
+    for (const req of (n.requires || [])) {
+      const reqPos = nodePositions[req];
+      if (!reqPos) continue;
+      const rsp = worldToScreen(reqPos.x + 50, reqPos.y + 20);
+      ctx.beginPath();
+      ctx.moveTo(rsp.x, rsp.y);
+      ctx.lineTo(sp.x, sp.y);
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const angle = Math.atan2(sp.y - rsp.y, sp.x - rsp.x);
+      const ax = sp.x - Math.cos(angle) * 22, ay = sp.y - Math.sin(angle) * 22;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax - Math.cos(angle - 0.35) * 8, ay - Math.sin(angle - 0.35) * 8);
+      ctx.lineTo(ax - Math.cos(angle + 0.35) * 8, ay - Math.sin(angle + 0.35) * 8);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(255,255,255,0.18)";
+      ctx.fill();
+    }
+
+    for (const ex of (n.excludes || [])) {
+      if (ex < n.id) continue;
+      const exPos = nodePositions[ex];
+      if (!exPos) continue;
+      const esp = worldToScreen(exPos.x + 50, exPos.y + 20);
+      ctx.beginPath();
+      ctx.setLineDash([5, 4]);
+      ctx.moveTo(sp.x, sp.y);
+      ctx.lineTo(esp.x, esp.y);
+      ctx.strokeStyle = "rgba(229,57,53,0.4)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  const NW = 100 * cam.scale, NH = 40 * cam.scale;
+  const fontSize = Math.max(8, Math.min(12, 11 * cam.scale));
+
+  for (const n of tree.nodes) {
+    const pos = nodePositions[n.id];
+    if (!pos) continue;
+    const sp = worldToScreen(pos.x, pos.y);
+    const color = branchColor(n.branch);
+    const isSelected = n.id === selectedNodeId;
+    const issueStatus = issueMap[n.id];
+
+    ctx.beginPath();
+    ctx.roundRect(sp.x, sp.y, NW, NH, 5 * cam.scale);
+    ctx.fillStyle = isSelected ? "#252d3d" : "#1e2533";
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.roundRect(sp.x, sp.y, NW, NH, 5 * cam.scale);
+    ctx.strokeStyle = isSelected ? color
+      : issueStatus === "error" ? "rgba(229,57,53,0.7)"
+      : issueStatus === "warn" ? "rgba(244,168,0,0.6)"
+      : "rgba(255,255,255,0.1)";
+    ctx.lineWidth = isSelected ? 2 : 1;
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.fillRect(sp.x, sp.y, 3 * cam.scale, NH);
+
+    if (NW > 30) {
+      ctx.fillStyle = "#e8eaf0";
+      ctx.font = `${Math.round(fontSize)}px -apple-system, sans-serif`;
+      ctx.textAlign = "left";
+      const maxW = NW - 10 * cam.scale;
+      let label = n.name;
+      while (ctx.measureText(label).width > maxW && label.length > 3) label = label.slice(0, -1);
+      if (label !== n.name) label = label.slice(0, -1) + "...";
+      ctx.fillText(label, sp.x + 8 * cam.scale, sp.y + NH * 0.42);
+
+      ctx.fillStyle = "#555e6e";
+      ctx.font = `${Math.round(fontSize * 0.85)}px -apple-system, sans-serif`;
+      ctx.fillText(`T${n.tier||0}  ${n.type||"passive"}`, sp.x + 8 * cam.scale, sp.y + NH * 0.75);
+    }
+
+    if (issueStatus && NW > 20) {
+      ctx.fillStyle = issueStatus === "error" ? "var(--danger)" : "#f4a800";
+      ctx.beginPath();
+      ctx.arc(sp.x + NW - 8 * cam.scale, sp.y + 8 * cam.scale, 5 * cam.scale, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+function resizeCanvas() {
+  const area = document.getElementById("tab-graph");
+  const ga = area.querySelector(".graph-area");
+  canvas.width = ga.clientWidth;
+  canvas.height = ga.clientHeight;
+  drawGraph();
+}
+
+canvas.addEventListener("mousedown", e => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+  const wp = screenToWorld(sx, sy);
+
+  if (tree) {
+    for (const n of tree.nodes) {
+      const pos = nodePositions[n.id];
+      if (!pos) continue;
+      const nw = 100, nh = 40;
+      if (wp.x >= pos.x && wp.x <= pos.x + nw && wp.y >= pos.y && wp.y <= pos.y + nh) {
+        selectNode(n.id);
+        drag = { type: "node", id: n.id, ox: wp.x - pos.x, oy: wp.y - pos.y };
+        return;
+      }
+    }
+  }
+  drag = { type: "pan", sx, sy, cx: cam.x, cy: cam.y };
+});
+
+canvas.addEventListener("mousemove", e => {
+  if (!drag) return;
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+
+  if (drag.type === "pan") {
+    cam.x = drag.cx + (sx - drag.sx);
+    cam.y = drag.cy + (sy - drag.sy);
+    drawGraph();
+  } else if (drag.type === "node") {
+    const wp = screenToWorld(sx, sy);
+    nodePositions[drag.id] = { x: wp.x - drag.ox, y: wp.y - drag.oy };
+    drawGraph();
+  }
+});
+
+canvas.addEventListener("mouseup", () => drag = null);
+canvas.addEventListener("mouseleave", () => drag = null);
+
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+  const zoomFactor = e.deltaY < 0 ? 1.1 : 0.91;
+  cam.x = sx - (sx - cam.x) * zoomFactor;
+  cam.y = sy - (sy - cam.y) * zoomFactor;
+  cam.scale = Math.max(0.2, Math.min(3, cam.scale * zoomFactor));
+  drawGraph();
+}, { passive: false });
+
+function resetView() {
+  cam = { x: 40, y: 40, scale: 1 };
+  drawGraph();
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".tab-content").forEach(t => t.classList.remove("active"));
+  el.classList.add("active");
+  const tc = document.getElementById("tab-" + name);
+  if (tc) tc.classList.add("active");
+  if (name === "graph") { setTimeout(resizeCanvas, 50); }
+}
+
+function updateEditorFromTree() {
+  if (!tree) return;
+  document.getElementById("jsonEditor").value = JSON.stringify(tree, null, 2);
+  document.getElementById("editorError").textContent = "";
+}
+
+function onEditorChange() {
+  editorDirty = true;
+  document.getElementById("editorError").textContent = "";
+}
+
+function applyEditorJson() {
+  const raw = document.getElementById("jsonEditor").value;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed.nodes || !Array.isArray(parsed.nodes)) throw new Error("JSON must have a 'nodes' array");
+    tree = parsed;
+    validationResults = null;
+    initPositions();
+    validate();
+    editorDirty = false;
+    showToast("JSON applied and validated");
+  } catch (e) {
+    document.getElementById("editorError").textContent = "Parse error: " + e.message;
+  }
+}
+
+function formatEditorJson() {
+  try {
+    const raw = document.getElementById("jsonEditor").value;
+    const parsed = JSON.parse(raw);
+    document.getElementById("jsonEditor").value = JSON.stringify(parsed, null, 2);
+    document.getElementById("editorError").textContent = "";
+  } catch (e) {
+    document.getElementById("editorError").textContent = "Parse error: " + e.message;
+  }
+}
+
+function copyEditorJson() {
+  navigator.clipboard.writeText(document.getElementById("jsonEditor").value).then(() => showToast("Copied to clipboard"));
+}
+
+function loadExample() {
+  tree = JSON.parse(JSON.stringify(EXAMPLE_TREE));
+  validationResults = null;
+  initPositions();
+  validate();
+  showToast("Example tree loaded");
+}
+
+function newTree() {
+  tree = {
+    version: "1.0.0",
+    meta: { name: "New Tree", max_points: 20, point_cost_default: 1, tree_columns: 5 },
+    power_budget: { enabled: true, global_max: 500, per_node_warn: 60, per_node_danger: 100, per_branch_max: {}, stat_caps: {} },
+    branches: [{ id: "main", name: "Main", color: "#378ADD" }],
+    nodes: [
+      { id: "root_skill", name: "Root Skill", branch: "main", tier: 1, position: { col: 1, row: 1 }, cost: 1, max_rank: 1, requires: [], excludes: [], type: "passive", stats: {}, per_rank_stats: {}, power_value: 10, description: "Starting skill." }
+    ],
+    validation_rules: { allow_cross_branch_deps: true, require_tier_order: true, warn_on_isolated_branch: true, warn_on_single_path: true, warn_power_over: 0.9 }
+  };
+  validationResults = null;
+  initPositions();
+  refreshAll();
+  showToast("New tree created");
+}
+
+function quickAddNode() {
+  if (!tree) { showToast("Load a tree first"); return; }
+  const id     = document.getElementById("qaId").value.trim().replace(/\s+/g, "_");
+  const name   = document.getElementById("qaName").value.trim();
+  const branch = document.getElementById("qaBranch").value.trim();
+  const tier   = parseInt(document.getElementById("qaTier").value) || 1;
+
+  if (!id || !name) { showToast("ID and Name are required"); return; }
+  if (tree.nodes.find(n => n.id === id)) { showToast(`ID "${id}" already exists`); return; }
+
+  const newNode = {
+    id, name, branch, tier,
+    position: { col: tier, row: tree.nodes.filter(n => n.tier === tier).length + 1 },
+    cost: 1, max_rank: 1,
+    requires: [], excludes: [],
+    type: "passive", stats: {}, per_rank_stats: {},
+    power_value: 20, description: ""
+  };
+
+  tree.nodes.push(newNode);
+  nodePositions[id] = { x: (tier - 1) * 160 + 20, y: tree.nodes.length * 50 };
+
+  document.getElementById("qaId").value = "";
+  document.getElementById("qaName").value = "";
+
+  validate();
+  selectNode(id);
+  showToast(`Added: ${name}`);
+}
+
+function saveTree() {
+  if (!tree) { showToast("Nothing to save"); return; }
+  savedTrees.unshift({
+    id: Date.now(),
+    name: tree.meta?.name || "Unnamed",
+    saved: new Date().toISOString(),
+    tree: JSON.parse(JSON.stringify(tree)),
+    passed: validationResults?.passed ?? null
+  });
+  renderSaved();
+  showToast("Tree saved");
+}
+
+function renderSaved() {
+  const el = document.getElementById("savedArea");
+  if (savedTrees.length === 0) { el.innerHTML = '<div class="empty-state">No saved trees yet.</div>'; return; }
+  el.innerHTML = savedTrees.map(s => `
+  <div class="saved-card">
+    <div class="saved-info">
+      <div class="saved-name">${s.name}</div>
+      <div class="saved-meta">${s.tree.nodes.length} nodes &middot; ${new Date(s.saved).toLocaleTimeString()} &middot; ${s.passed===null?"not validated":s.passed?"passed":"failed"}</div>
+    </div>
+    <button class="btn btn-sm" onclick="loadSaved(${s.id})">Load</button>
+    <button class="btn btn-sm btn-danger" onclick="deleteSaved(${s.id})">&#10005;</button>
+  </div>`).join("");
+}
+
+function loadSaved(id) {
+  const s = savedTrees.find(x => x.id === id);
+  if (!s) return;
+  tree = JSON.parse(JSON.stringify(s.tree));
+  validationResults = null;
+  initPositions();
+  validate();
+  showToast("Loaded: " + s.name);
+}
+
+function deleteSaved(id) {
+  savedTrees = savedTrees.filter(s => s.id !== id);
+  renderSaved();
+}
+
+function exportCSV() {
+  if (!tree) { showToast("Load a tree first"); return; }
+  const vr = validationResults || { errors: [], warnings: [], infos: [] };
+  const issueMap = {};
+  for (const iss of [...vr.errors, ...vr.warnings]) {
+    if (!iss.node) continue;
+    if (!issueMap[iss.node]) issueMap[iss.node] = { e: 0, w: 0 };
+    if (iss.type === "error") issueMap[iss.node].e++;
+    else issueMap[iss.node].w++;
+  }
+
+  const statKeys = [...new Set(tree.nodes.flatMap(n => Object.keys(n.stats || {})))];
+  const header = ["id","name","branch","tier","type","cost","max_rank","power_value","total_power",...statKeys,"errors","warnings"].join(",");
+  const rows = tree.nodes.map(n => {
+    const mr = n.max_rank || 1;
+    const tp = (n.power_value || 0) * mr;
+    const stats = statKeys.map(k => {
+      const base = (n.stats || {})[k] || 0;
+      const perRank = (n.per_rank_stats || {})[k] || 0;
+      return base + perRank * (mr - 1);
+    });
+    const iss = issueMap[n.id] || { e: 0, w: 0 };
+    return [n.id, `"${n.name}"`, n.branch || "", n.tier || 0, n.type || "passive", n.cost || 1, mr, n.power_value || 0, tp, ...stats, iss.e, iss.w].join(",");
+  });
+
+  const issRows = [...vr.errors, ...vr.warnings, ...vr.infos].map(i =>
+    [i.type, i.code, i.node || "", `"${i.message.replace(/"/g, '""')}"`].join(",")
+  );
+
+  const csv = [
+    "Nodes", header, ...rows,
+    "", "Issues", "type,code,node,message", ...issRows
+  ].join("\n");
+
+  const a = document.createElement("a");
+  a.download = (tree.meta?.name || "tree").replace(/\s+/g, "_") + "_export.csv";
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast("CSV exported");
+}
+
+function exportJSON() {
+  if (!tree) { showToast("Load a tree first"); return; }
+  const out = {
+    tree,
+    validation: validationResults || null,
+    exported: new Date().toISOString()
+  };
+  const a = document.createElement("a");
+  a.download = (tree.meta?.name || "tree").replace(/\s+/g, "_") + "_export.json";
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast("JSON exported");
+}
+
+function loadFile() { document.getElementById("fileInput").click(); }
+function onFileLoad(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (!parsed.nodes) throw new Error("Missing 'nodes' array");
+      tree = parsed;
+      validationResults = null;
+      initPositions();
+      validate();
+      showToast("Loaded: " + (tree.meta?.name || file.name));
+    } catch (err) { showToast("Load failed: " + err.message); }
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+window.addEventListener("resize", resizeCanvas);
+setTimeout(() => { resizeCanvas(); loadExample(); }, 100);
+</script>
+</body>
+</html>

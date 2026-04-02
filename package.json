@@ -1,0 +1,13 @@
+{
+  "name": "skill-tree-validator",
+  "version": "1.0.0",
+  "description": "JSON-defined skill tree validator. Checks for orphaned nodes, circular dependencies, power budget violations, stat cap breaches, and more.",
+  "main": "core/validator.js",
+  "scripts": {
+    "validate": "node tools/validate.js --tree=data/example_tree.json --report",
+    "examples": "node examples.js",
+    "export": "node tools/validate.js --tree=data/example_tree.json --csv --json --out=./output"
+  },
+  "engines": { "node": ">=14.0.0" },
+  "license": "MIT"
+}
